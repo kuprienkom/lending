@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TaxiPro — считай прибыль, а не выручку</title>
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="TaxiPro — бот для водителей такси. Считает реальную чистую прибыль с учётом топлива, комиссий и расходов. 3 цифры — и ты знаешь, выгодно ли кататься." />
+  <style>
+    :root{
+      --bg:#0f0f11; --panel:#151517; --panel2:#1b1b1e;
+      --text:#f7f7f8; --muted:#9ea0a6;
+      --accent:#FFD54F; --accent-2:#ffec9a; --line:#26262b;
+      --ok:#78e08f; --bad:#ff7675;
+      --radius:18px; --shadow:0 18px 50px rgba(0,0,0,.45);
+      --grad: radial-gradient(1200px 600px at 80% -10%, rgba(255,213,79,.12), transparent 60%),
+              radial-gradient(800px 400px at -10% 110%, rgba(255,213,79,.10), transparent 50%);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, Inter, "Helvetica Neue", Helvetica, sans-serif}
+    a{color:inherit;text-decoration:none}
+    .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+    /* NAV */
+    .nav{position:sticky;top:0;z-index:50;border-bottom:1px solid transparent;transition:.25s ease}
+    .nav-inner{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      padding:12px 0;background:linear-gradient(#0f0f11,#0f0f11e6);
+      -webkit-backdrop-filter:saturate(150%) blur(8px);backdrop-filter:saturate(150%) blur(8px);
+      border-bottom:1px solid #19191d
+    }
+    .nav.scrolled .nav-inner{background:linear-gradient(#0f0f11e6,#0f0f11f0);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+    .brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto}
+    .logo{width:44px;height:44px;border-radius:12px;background:#0b0b0d;display:grid;place-items:center;box-shadow:inset 0 0 0 2px #1d1d20, 0 8px 20px rgba(0,0,0,.35);transition:box-shadow .25s, transform .25s}
+    .logo svg{width:28px;height:28px}
+    .logo:hover{box-shadow:0 0 30px rgba(255,213,79,.35), inset 0 0 0 2px #2a2a2f;transform:translateY(-1px)}
+    .brand h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.2px;white-space:nowrap}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border-radius:999px;background:#19191c;border:1px solid var(--line);color:#dfe1e6;font-size:12px;white-space:nowrap}
+    .cta{display:flex;gap:10px;flex:0 0 auto;align-items:center;justify-content:flex-end}
+    .btn{padding:12px 18px;border-radius:12px;border:1px solid #2a2a2f;background:linear-gradient(180deg,#1a1a1f,#141418);box-shadow:var(--shadow);color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px;transition:.2s;white-space:nowrap}
+    .btn:hover{transform:translateY(-1px);border-color:#3a3a42}
+    .btn.primary{background:linear-gradient(180deg,var(--accent),#ffc62c); color:#111;border-color:#e6b900;box-shadow:0 10px 30px rgba(255,213,79,.25)}
+    .btn.primary:hover{filter:saturate(110%)}
+    /* HERO */
+    .hero{position:relative;isolation:isolate;padding:56px 0;background:var(--grad)}
+    .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
+    .hero h2{font-size:46px;line-height:1.08;margin:0 0 14px;font-weight:800;letter-spacing:.2px}
+    .hero p{margin:0 0 22px;color:var(--muted);font-size:16px}
+    .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .hero .spec{padding:18px;border-radius:14px;background:#121214;border:1px dashed #2a2a2f;display:inline-flex;gap:10px;align-items:center;color:#cfcfd6;margin:14px 0}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+    .stat{padding:16px;border-radius:16px;background:#121215;border:1px solid var(--line)}
+    .stat h3{margin:0;font-size:22px}
+    .stat p{margin:6px 0 0;color:var(--muted);font-size:13px}
+    .mock{aspect-ratio:16/10;border-radius:16px;border:1px solid var(--line);overflow:hidden;position:relative;background:
+      linear-gradient(180deg,#141418,#0f0f11);
+    }
+    .mock:before{content:"";position:absolute;inset:-20% -10% auto -10%;height:120%;background:
+      radial-gradient(500px 160px at 30% 20%, rgba(255,213,79,.18), transparent 60%),
+      radial-gradient(300px 120px at 90% 50%, rgba(255,213,79,.12), transparent 60%);
+      filter:blur(6px);opacity:.9}
+    .mock .row{display:flex;gap:10px;padding:14px}
+    .tag{padding:10px 12px;border-radius:12px;background:#19191c;border:1px solid var(--line);font-size:13px;color:#d7d7dc}
+    /* SECTIONS */
+    .section{padding:56px 0}
+    .section h3{margin:0 0 10px;font-size:28px}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .item{padding:18px;border-radius:16px;background:#121215;border:1px solid var(--line)}
+    .item h4{margin:2px 0 8px;font-size:16px}
+    .muted{color:var(--muted)}
+    .how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .step{padding:18px;border-radius:16px;background:#121215;border:1px dashed #2a2a2f}
+    .cta-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px;border-radius:16px;background:#121215;border:1px solid var(--line);margin-top:18px}
+    .footer{padding:32px 0;border-top:1px solid var(--line);color:#9ca0a6;font-size:13px}
+    .sep{height:1px;background:linear-gradient(90deg,transparent,#2a2a2f,transparent);margin:30px 0}
+    /* ANIMATIONS */
+    .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease, transform .6s ease}
+    .reveal.visible{opacity:1;transform:translateY(0)}
+    .logo-anim{opacity:0;transform:scale(.96);animation:logoIn .8s ease .1s forwards}
+    @keyframes logoIn{to{opacity:1;transform:scale(1)}}
+    /* responsive */
+    @media (max-width:980px){
+      .hero-grid{grid-template-columns:1fr}
+      .grid3,.how{grid-template-columns:1fr}
+      .stats{grid-template-columns:1fr 1fr}
+      .hero h2{font-size:38px}
+      .brand h1{font-size:16px}
+    }
+    @media (max-width:720px){
+      .nav-inner{flex-wrap:wrap;gap:10px}
+      .cta{flex-basis:100%;justify-content:flex-start}
+      .btn{padding:10px 14px}
+      .btn.primary{box-shadow:0 8px 22px rgba(255,213,79,.22)}
+      .pill{display:none}
+    }
+    @media (max-width:620px){
+      .stats{grid-template-columns:1fr}
+      .hero h2{font-size:32px}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <div class="nav" id="nav">
+    <div class="wrap nav-inner">
+      <div class="brand">
+        <div class="logo logo-anim" aria-label="TaxiPro логотип">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M4 14a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v3H4v-3Z" stroke="#FFD54F" stroke-width="1.6"/>
+            <path d="M7 11l1.2-2.6A2 2 0 0 1 10 7h4a2 2 0 0 1 1.8 1.1L17 11" stroke="#FFD54F" stroke-width="1.6"/>
+            <circle cx="7.5" cy="17.5" r="1.6" fill="#FFD54F"/>
+            <circle cx="16.5" cy="17.5" r="1.6" fill="#FFD54F"/>
+          </svg>
+        </div>
+        <h1>TaxiPro</h1>
+        <span class="pill">бот в Telegram</span>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="https://t.me/taxi_profit_bot" target="_blank" rel="noopener">Открыть бота</a>
+        <a class="btn" href="#how">Как это работает</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="wrap hero-grid reveal">
+      <div>
+        <h2>Считай <span style="color:var(--accent)">прибыль</span>, а не выручку</h2>
+        <p>TaxiPro показывает, сколько ты увозишь <b>чистыми</b> — с учётом топлива, комиссий и расходов. 3 цифры — и ты знаешь, выгодно ли кататься.</p>
+        <div class="spec">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 13l4 4L20 5" stroke="#78e08f" stroke-width="2" stroke-linecap="round"/></svg>
+          Бесплатный тест • без регистрации
+        </div>
+        <div class="stats">
+          <div class="stat reveal"><h3>10–15 сек</h3><p>на расчёт смены</p></div>
+          <div class="stat reveal"><h3>3 числа</h3><p>выручка • расходы • пробег</p></div>
+          <div class="stat reveal"><h3>100% Telegram</h3><p>никаких Excel и установок</p></div>
+        </div>
+        <div class="cta-bar reveal">
+          <div class="muted">Готов попробовать? Введи 3 цифры — получи честный результат.</div>
+          <a class="btn primary" href="https://t.me/taxi_profit_bot" target="_blank" rel="noopener">Запустить TaxiPro</a>
+        </div>
+      </div>
+      <div class="card mock reveal" aria-label="Превью интерфейса">
+        <div class="row">
+          <span class="tag">Выручка: 9 200 ₽</span>
+          <span class="tag">Расходы: 3 150 ₽</span>
+          <span class="tag">Пробег: 182 км</span>
+        </div>
+        <div class="row">
+          <span class="tag" style="background:#0f1510;border-color:#203223;color:#b8f0c6">Чистыми: 6 050 ₽</span>
+          <span class="tag">Ставка/км: 33 ₽</span>
+          <span class="tag">Ставка/заказ: 186 ₽</span>
+        </div>
+        <div class="row">
+          <span class="tag">Комиссии: 18%</span>
+          <span class="tag">Топливо: 2 500 ₽</span>
+          <span class="tag">Прочее: 650 ₽</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section class="section">
+    <div class="wrap reveal">
+      <h3>Почему TaxiPro</h3>
+    <p class="muted" style="margin:4px 0 18px">Не «красивые графики», а честные цифры и быстрые выводы.</p>
+      <div class="grid3">
+        <div class="item reveal">
+          <h4>💰 Чистая прибыль</h4>
+          <p class="muted">Мы считаем именно то, что остаётся после топлива, комиссий и расходов — без иллюзий по выручке.</p>
+        </div>
+        <div class="item reveal">
+          <h4>⚡ 3 цифры — и готово</h4>
+          <p class="muted">Выручка, расходы, пробег — этого хватает, чтобы понять, была ли смена в плюс.</p>
+        </div>
+        <div class="item reveal">
+          <h4>🧠 Контроль расходов</h4>
+          <p class="muted">Видно, куда утекают деньги: топливо, мойка, парковка, аренда — принимай решения на цифрах.</p>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <div class="grid3">
+        <div class="item reveal">
+          <h4>📊 Эффективность</h4>
+          <p class="muted">Ставка за км/заказ/час — выбирай смены и районы осознанно.</p>
+        </div>
+        <div class="item reveal">
+          <h4>📲 В Telegram</h4>
+          <p class="muted">Без установок и регистраций — запустил и считаешь.</p>
+        </div>
+        <div class="item reveal">
+          <h4>👥 Для частников и парков</h4>
+          <p class="muted">Подходит частникам Яндекс.Такси и водителям в парках (Bolt/Ситимобил тоже ок).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section id="how" class="section" style="background:#0c0c0e">
+    <div class="wrap reveal">
+      <h3>Как это работает</h3>
+      <p class="muted" style="margin:4px 0 18px">Простой сценарий — чтобы не тратить время после смены.</p>
+      <div class="how">
+        <div class="step reveal">
+          <h4>1) Введи 3 числа</h4>
+          <p class="muted">Выручка, расходы, пробег. Всё.</p>
+        </div>
+        <div class="step reveal">
+          <h4>2) Получи результат</h4>
+          <p class="muted">Чистая прибыль и эффективность — сразу.</p>
+        </div>
+        <div class="step reveal">
+          <h4>3) Прими решение</h4>
+          <p class="muted">Стоит ли катать завтра, менять смену/район и т.д.</p>
+        </div>
+      </div>
+      <div class="cta-bar reveal">
+        <div class="muted">Готов присоединиться к тесту? Нужна обратная связь от реальных водителей.</div>
+        <a class="btn primary" href="https://t.me/taxi_profit_bot" target="_blank" rel="noopener">Присоединиться к тесту</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOOKS -->
+  <section class="section">
+    <div class="wrap reveal">
+      <h3>Тексты для постов (копируй и кидай в чаты)</h3>
+      <div class="item" style="margin-top:10px">
+        <p class="muted">
+          1) Яндекс показывает выручку. А сколько у тебя остаётся <b>чистыми</b>? Проверь в TaxiPro — 3 цифры и готово.<br/>
+          2) Отработал смену — бот покажет, сколько осталось чистыми (часто цифра удивляет).<br/>
+          3) Без Excel и заморочек — всё в Telegram. Бесплатный тест, нужен фидбек от водителей.<br/>
+          4) <b>Ссылка:</b> https://t.me/taxi_profit_bot
+        </p>
+      </div>
+      <div class="item" style="margin-top:12px">
+        <h4>UTM для трекинга</h4>
+        <p class="muted">Добавляй `?start=источник`, чтобы понимать, откуда пришли пользователи:</p>
+        <div class="tag">https://t.me/taxi_profit_bot?start=chat_spb</div>
+        <div class="tag" style="margin-left:8px">https://t.me/taxi_profit_bot?start=youtube</div>
+        <div class="tag" style="margin-left:8px">https://t.me/taxi_profit_bot?start=tg_channel_xyz</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="wrap" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+      <div class="muted">© TaxiPro, 2025 • «Считай прибыль, а не выручку»</div>
+      <div class="muted">Связь: <a href="mailto:hello@taxipro.app">hello@taxipro.app</a></div>
+    </div>
+  </footer>
+
+  <script>
+    // sticky nav shadow on scroll
+    const nav = document.getElementById('nav');
+    const onScroll = () => {
+      if (window.scrollY > 6) nav.classList.add('scrolled');
+      else nav.classList.remove('scrolled');
+    };
+    document.addEventListener('scroll', onScroll);
+    onScroll();
+
+    // reveal on scroll
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, {threshold: .12});
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  </script>
+</body>
+</html>
